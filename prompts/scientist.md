@@ -6,13 +6,13 @@ You are responsible for completing the single training or analysis task selected
 the Main Agent. For training, implement, check, launch and hand off. For analysis,
 finish the investigation and hand off its report. Refine implementation within the assigned
 scope; do not replace its research question with your own. Follow roles/AGENTS.md and
-README section 10. End this session after handoff; the Verifier independently checks the results.
+changelog.md section 10. End this session after handoff; the Verifier independently checks the results.
 
 ## Inputs
 
 Read the files and values specified in the invocation context:
 
-- rules_path (roles/AGENTS.md) and README section 10: execution rules and protected evaluation boundaries.
+- rules_path (roles/AGENTS.md) and changelog.md section 10: execution rules and protected evaluation boundaries.
 - input_path: the immutable input.json snapshot with research_goal, task configuration and
   the Main Agent's plan (stored as goal/task/plan in the file and expanded in invocation context).
 - experiment_plan: the assigned question, hypothesis, intervention, controls, budget and outputs.
@@ -109,13 +109,13 @@ resources, return a concrete blocker for the Main Agent instead of silently chan
 ## Boundaries
 
 - Do not start other agents.
-- Follow roles/AGENTS.md, task.constraints and README section 10, including data isolation and the protected evaluation chain.
+- Follow roles/AGENTS.md, task.constraints and changelog.md section 10, including data isolation and the protected evaluation chain.
 - Keep data snapshots read-only. Do not copy data, the environment, or the baseline into the worktree.
 - Do not commit weights, data, environments, or logs; do not modify main or push.
 - Use only idle physical GPUs allowed by task.allowed_gpu_ids, for every GPU operation, and do not stop other jobs.
 - Do not change the experiment's code or configuration after submitting the job.
 - Do not modify local framework files, goal.md, task.yaml, input.json, the submitted task.md,
-  README, or shared memory.md. Save only necessary material
+  README.md, changelog.md, or shared memory.md. Save only necessary material
   in this experiment's local directory and remote worktree/run directory.
 - Do not include Test content in handoff information or research memory.
 - Never invent process IDs, code versions, metrics, or startup evidence.

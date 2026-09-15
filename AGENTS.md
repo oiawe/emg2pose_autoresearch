@@ -39,7 +39,7 @@ perform the requested maintenance; do not start a research campaign as a side ef
   It is strategy and interpretation, not independently verified evidence.
 - state.json: the latest experiment execution state, maintained by the state machine.
 - control.json: the research dispatch switch, written only through pause/unpause.
-- roles/AGENTS.md, prompts/, templates/research.md and README section 10: stable instructions.
+- roles/AGENTS.md, prompts/, templates/research.md and changelog.md section 10: stable instructions.
   Do not rewrite them to configure a new research task.
 
 Save a confirmed proposal as YAML containing exactly goal and task:

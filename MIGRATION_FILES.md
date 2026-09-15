@@ -3,9 +3,9 @@
 检查日期：2026-09-07。目标：`/root/meta_ar/emg2pose`。
 本清单来自远端源码、Hydra 继承关系、Python import 和资源路径的只读检查。
 更新（2026-09-08）：代码/资源与环境迁移、正式 baseline 和 NFS 运行验证均已完成；测试产物已清理。
-结果与默认数据路径见 README 第 21.13、21.15 节。
+结果与默认数据路径见 changelog.md 第 21.13、21.15 节。
 环境版本已对齐原项目实际使用的 153 个有效 Python 包；
-实际交付和限制统一记录在 [README.md](README.md) 第 21.12 节及新项目来源说明中。
+实际交付和限制统一记录在 [changelog.md](changelog.md) 第 21.12 节及新项目来源说明中。
 
 当前统一遵循最小实现：后续实验只需记录实际配置、代码版本、数据/归一化路径、日志
 和结果。“冻结”指一轮对比保持条件不变，不要求全量文件 hash 或额外审计系统。
@@ -161,7 +161,7 @@ config/contracts/wuji_qpos20.yaml
   的明确传入方式或等价的显式配置，保存实际解析结果。
 - logger 的个人 entity、历史 run/group 名改成当前运行值；本地 smoke 不依赖 W&B。
 - 继承配置中的 seed 42、每卡 batch 256、2 GPU、min 100/max 200 epoch 和 patience 20
-  已用于新项目正式 baseline；结果见 README 第 21.13 节。
+  已用于新项目正式 baseline；结果见 changelog.md 第 21.13 节。
 - Wuji contract 的右手 URDF 路径改为 `assets/wuji/urdf/right.urdf`，保持关节顺序、
   limits、符号映射和 URDF 文件内容不变。历史生成字段仅作 provenance，不触发 retarget。
 

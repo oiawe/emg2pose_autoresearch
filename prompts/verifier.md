@@ -10,7 +10,7 @@ results and authoring a research-memory entry.
 
 Read the files and values specified in the invocation context:
 
-- rules_path (roles/AGENTS.md) and README section 10: common rules and protected evaluation boundaries.
+- rules_path (roles/AGENTS.md) and changelog.md section 10: common rules and protected evaluation boundaries.
 - input_path: the saved input.json containing the user-confirmed research goal, task configuration
   and Main Agent's experiment plan; use research_goal/experiment_plan/task from invocation context.
 - The snapshotted task.constraints, primary_metric, primary_mode, baseline and budget, plus
@@ -53,7 +53,7 @@ Keep the report and evidence read-only. For training tasks, use the workflow bel
    Verify that training, smoke tests, evaluation, and rendering used only physical GPU IDs in
    task.allowed_gpu_ids. Resolve CUDA visibility/device remapping and renderer device selection;
    logical CUDA indices alone do not prove compliance.
-3. Apply README section 10 to data provenance, training membership, Validation/Test isolation,
+3. Apply changelog.md section 10 to data provenance, training membership, Validation/Test isolation,
    normalization, valid frames, initial GT, time alignment, metric formulas and aggregation,
    full Validation coverage, and the selected checkpoint. Inspect new modules and behavioral
    changes in shared functions too; filenames alone do not establish compliance.

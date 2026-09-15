@@ -245,6 +245,7 @@ class LoopTests(unittest.TestCase):
                 self.assertEqual(context["experiment_plan"], "Selected experiment\n")
                 self.assertEqual(context["task"]["constraints"], ["Keep labels fixed"])
                 self.assertEqual(context["worktree"], "/original/work/e1")
+                self.assertEqual(context["protection_rules"], str(root / "changelog.md") + " section 10")
             (root / "experiments/e1/task.md").write_text("Changed plan")
             with self.assertRaisesRegex(ValueError, "plan"):
                 self.loop.context_for(root, task, state)
@@ -293,17 +294,20 @@ class LoopTests(unittest.TestCase):
             (root / "prompts").mkdir()
             (root / "prompts/scientist.md").write_text("scientist")
             task_io.save_input(root, "e1", {}, "Goal", "Plan")
-            def tamper(command, **kwargs):
-                self.assertEqual(command[command.index("--cd") + 1], str(root / "roles"))
-                self.assertEqual(command[command.index("--add-dir") + 1], str(root))
-                (root / "experiments/e1/task.md").write_text("tampered")
-                output = Path(command[command.index("--output-last-message") + 1])
-                output.write_text('{}')
-                return subprocess.CompletedProcess(command, 0)
-            with patch.object(self.loop.subprocess, "run", side_effect=tamper):
-                with self.assertRaisesRegex(RuntimeError, "protected local file"):
-                    self.loop.call_codex(root, {"agent_timeout_seconds": 10, "disable_skills": False},
-                                         "scientist", "e1", {})
+            for target in ("experiments/e1/task.md", "README.md", "changelog.md"):
+                with self.subTest(target=target):
+                    (root / target).write_text("original")
+                    def tamper(command, **kwargs):
+                        self.assertEqual(command[command.index("--cd") + 1], str(root / "roles"))
+                        self.assertEqual(command[command.index("--add-dir") + 1], str(root))
+                        (root / target).write_text("tampered")
+                        output = Path(command[command.index("--output-last-message") + 1])
+                        output.write_text('{}')
+                        return subprocess.CompletedProcess(command, 0)
+                    with patch.object(self.loop.subprocess, "run", side_effect=tamper):
+                        with self.assertRaisesRegex(RuntimeError, "protected local file"):
+                            self.loop.call_codex(root, {"agent_timeout_seconds": 10, "disable_skills": False},
+                                                 "scientist", "e1", {})
 
     def test_preflight_can_establish_a_baseline_without_an_old_comparator(self):
         with tempfile.TemporaryDirectory() as name:

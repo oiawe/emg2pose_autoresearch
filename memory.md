@@ -21,4 +21,4 @@ model-performance conclusions. The loop appends verified entries authored by the
 ## Open Directions
 
 No automated experiment findings are currently retained. The Main Agent selects new research
-from the confirmed goal and valid evidence, following README section 10.
+from the confirmed goal and valid evidence, following changelog.md section 10.

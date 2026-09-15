@@ -221,7 +221,7 @@ def call_codex(root, task, role, experiment_id, context):
     directory = root / "experiments" / experiment_id
     directory.mkdir(parents=True, exist_ok=True)
     protected = [root / name for name in (
-        "AGENTS.md", "task.yaml", "README.md", "memory.md", "loop.py", "state.json",
+        "AGENTS.md", "task.yaml", "README.md", "changelog.md", "memory.md", "loop.py", "state.json",
         "prompts/scientist.md", "prompts/verifier.md",
         "roles/AGENTS.md", "goal.md", "task_io.py",
     )]
@@ -273,7 +273,7 @@ def context_for(root, task, state):
         "local_experiment_dir": str(root / "experiments" / experiment_id),
         "memory_path": str(root / "memory.md"),
         "rules_path": str(root / "roles" / "AGENTS.md"),
-        "protection_rules": str(root / "README.md") + " section 10",
+        "protection_rules": str(root / "changelog.md") + " section 10",
         "worktree": f"{task.get('worktree_root', '')}/{experiment_id}",
         "branch": f"autoresearch/{experiment_id}",
         "run_dir": f"{task.get('run_root', '')}/{experiment_id}",
