@@ -1,0 +1,27 @@
+task: wuji_qpos20_tracking
+ssh_host: emg2pose-proxy
+project: /root/meta_ar/emg2pose
+allowed_gpu_ids: [4, 5, 6, 7]
+python: /root/meta_ar/emg2pose/.pixi/envs/default/bin/python
+base_commit: c222f5dc213b007da5d90829159b4d61c8800c4b
+worktree_root: /root/meta_ar/emg2pose/.worktrees/autoresearch/wuji_qpos20_tracking
+run_root: /root/meta_ar/emg2pose/logs
+data_location: /mnt/nfs/zhangyf/meta/emg2pose_weili_new_wuji2
+normalization_stats_path: /mnt/nfs/zhangyf/meta/emg2pose_weili_new_wuji2/emg_statistics.json
+baseline_result: null
+primary_metric: val_normalized_angle
+primary_mode: min
+reference_budget:
+  min_epochs: 100
+  max_epochs: 200
+  early_stopping_patience: 20
+  devices: 2
+  batch_size_per_gpu: 256
+  seed: 42
+search_eval_test: false
+codex_model: null
+disable_skills: true
+agent_timeout_seconds: 3600
+experiment_timeout_seconds: 43200
+poll_seconds: 30
+ssh_timeout_seconds: 30

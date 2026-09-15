@@ -1,0 +1,34 @@
+# This repository contains the local orchestration framework only.
+/migration-work/
+
+# Local research state and execution artifacts.
+/experiments/
+/logs/
+/outputs/
+/artifacts/
+/state.json
+/control.json
+/goal.md
+/research.md
+/.loop.lock
+/.control.lock
+*.log
+
+# Python caches, environments and local credentials.
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+.pixi/
+.env
+.env.*
+
+# Training data and generated model/media files.
+*.hdf5
+*.h5
+*.ckpt
+*.pt
+*.pth
+*.npy
+*.npz
+*.mp4
