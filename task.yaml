@@ -1,9 +1,13 @@
 task: wuji_qpos20_tracking
 ssh_host: emg2pose-proxy
 project: /root/meta_ar/emg2pose
-allowed_gpu_ids: [4, 5, 6, 7]
+allowed_gpu_ids:
+- 4
+- 5
+- 6
+- 7
 python: /root/meta_ar/emg2pose/.pixi/envs/default/bin/python
-base_commit: c222f5dc213b007da5d90829159b4d61c8800c4b
+base_commit: 049ddb4b13b3ee19f333b3d08dc1467f55193f1d
 worktree_root: /root/meta_ar/emg2pose/.worktrees/autoresearch/wuji_qpos20_tracking
 run_root: /root/meta_ar/emg2pose/logs
 data_location: /mnt/nfs/zhangyf/meta/emg2pose_weili_new_wuji2
@@ -25,3 +29,11 @@ agent_timeout_seconds: 3600
 experiment_timeout_seconds: 43200
 poll_seconds: 30
 ssh_timeout_seconds: 30
+constraints:
+- 研究目标须经用户确认并通过 configure 保存；不存在默认研究结论或比较基线。
+- 只使用合法 Train/Validation；搜索显式 eval_test=false、test_every_n_epochs=null，Test 不进入训练、归一化拟合、调参或研究记忆。
+- 使用原生 Hand 2 标签；左手 EMG 镜像、关节角不取反，预测和 GT 统一使用右手 URDF。当前测量版本为 hand2_canonical_right_fk20_v3，FK
+  使用全部 20 个手指点并排除腕根，指尖使用五点。普通实验保持评价口径、数据成员、标签、归一化、mask、时间对齐和唯一初始 GT 规则不变。
+- 仅使用 allowed_gpu_ids 中空闲的物理 GPU，保留既有服务器、数据、Python 环境和参考预算；每次实验独立工作树和输出目录，不停止其他任务。
+- 实验由 Scientist 执行并由 Verifier 独立核验；仅通过核验的事实进入 memory.md。改变 loss 或评价定义后不得直接横比旧总 loss，不同条件下的结果必须说明限制。
+- 仅在用户授权范围内执行实验或维护。未经明确授权，不推送、不合并 main、不删除数据/环境/既有产物，不修改系统或认证配置，不向他人发送消息。

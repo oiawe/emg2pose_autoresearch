@@ -9,6 +9,11 @@
 当前面向 **8 通道 EMG → Wuji20 姿态跟踪**，训练项目通过 SSH 在服务器上独立运行。
 本仓库包含本地编排框架，训练源码、数据集、模型权重和已安装环境需另行准备。
 
+当前任务配置只保留部署参数，尚未设置研究目标或比较基线。
+开始新一轮研究前，先确认目标，再通过 `configure` 保存。
+服务器当前使用 Hand 2 原生角度，左手 EMG 镜像，预测与 GT 统一采用右手 FK；
+具体评价边界见 changelog 第 10 节。
+
 ## 工作流程
 
 ```mermaid
@@ -179,6 +184,6 @@ PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -v
 - [Main Agent 工作规则](AGENTS.md)
 - [Scientist 提示词](prompts/scientist.md) · [Verifier 提示词](prompts/verifier.md)
 - [研究状态模板](templates/research.md)
-- [历史设计、实施与验证记录](changelog.md)
+- [框架设计与执行边界](changelog.md)
 - [训练项目迁移清单](MIGRATION_FILES.md)
 - [阶段设计文档](docs/planning/)

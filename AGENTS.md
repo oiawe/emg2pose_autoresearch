@@ -205,9 +205,13 @@ to old scores. Do not treat a configured metric name as proof that the actual ev
 checkpoint selection implements it. Surface conflicts and resolve the task's evaluation
 setup before claiming a comparable performance result.
 
-Current task.yaml points to the Wuji2 NFS copy. Historical memory and the configured
-September 8 baseline concern the old dataset and labels. Establish a compatible baseline
-before claiming improvement on the new data; do not silently reuse historical scores.
+Current task.yaml retains deployment settings only. A new research goal must be
+confirmed before submission; no previous experiment is a configured baseline.
+The training project uses native Hand 2 angles with canonical-right EMG and
+right-hand FK for predictions, targets and previews. The current measurement
+version is hand2_canonical_right_fk20_v3; changelog.md section 10 describes the
+protected measurement boundary. Dataset labels, splits and normalization remain
+read-only during ordinary research.
 
 Use minimal changes. Do not create extra services, archives or copies of data/environments.
 Do not push, merge main, alter authentication/system settings or message others without

@@ -1,37 +1,14 @@
 # Wuji20 tracking 迁移文件清单
 
-检查日期：2026-09-07。目标：`/root/meta_ar/emg2pose`。
-本清单来自远端源码、Hydra 继承关系、Python import 和资源路径的只读检查。
-更新（2026-09-08）：代码/资源与环境迁移、正式 baseline 和 NFS 运行验证均已完成；测试产物已清理。
-结果与默认数据路径见 changelog.md 第 21.13、21.15 节。
-环境版本已对齐原项目实际使用的 153 个有效 Python 包；
-实际交付和限制统一记录在 [changelog.md](changelog.md) 第 21.12 节及新项目来源说明中。
+本清单保留训练项目的源码来源、依赖和迁移边界，不保存运行结果。
+训练代码位于 `/root/meta_ar/emg2pose`，框架位于 `~/autoresearch`。
 
-当前统一遵循最小实现：后续实验只需记录实际配置、代码版本、数据/归一化路径、日志
-和结果。“冻结”指一轮对比保持条件不变，不要求全量文件 hash 或额外审计系统。
-本清单已记录的迁移 hash 为既有来源信息，不代表每次训练都要重复这些检查。
+## 1. 来源与适用范围
 
-## 1. 来源和基线状态
-
-- 已检查源码：`47.93.213.3:/root/meta/emg2pose`，分支 `main`。
-- 当前 HEAD：`a2003d1a0cef319f499e647c0c7311bd4c70cf11`。
-- 以下工作区文件已修改但未提交：
-  - `manifests/data_splits/rawdata_weili_new.yaml`
-  - `emg2pose/wuji_mesh_visualization.py`
-  - `scripts/visualize_frozen_wuji_checkpoints.py`
-- 新增但未跟踪：`emg2pose/tests/test_wuji_mesh_visualization_defaults.py`；另有生成目录。
-- 因此，不能把“当前工作区内容”全部归于 HEAD。迁移时分别记录源 commit、采用的
-  工作区文件及其 hash；不得为了整理来源而擅自提交或清理原项目。
-
-用户补充：9 月 4 日启动的 baseline 出现低速解；更换归一化系数或随机种子后观察到
-可以避免该现象，9 月 7 日已用其他归一化参数重启 baseline。此为用户提供的实验观察，
-本次未验证原因或新 run 的最终效果。
-
-**已确认：新项目迁移后从头训练生成自身 baseline，不复制旧 run 的权重，不要求旧
-checkpoint 对照，也不等待原项目训练完成。** 今天的新 run 可作为代码与参数参考，
-无需将其 run ID 或 checkpoint 作为迁移前置材料。新训练实际使用的源码、resolved
-config、归一化文件和 seed 仍需明确，不能从旧文件默认值或文件名推断。
-文件清单依据已检查的 tracking 实现整理；若选用的源码不同，再核对相应差异。
+来源为 `47.93.213.3:/root/meta/emg2pose`；具体来源 commit、文件哈希和有意调整见
+训练项目的 MIGRATION_SOURCE.json。以下旧 Wuji 迁移清单是源码来源说明；当前
+Hand 2 目标、右手 FK 与测量身份以服务器源码及 changelog.md 第 10 节为准。
+已有来源信息不代表每次实验都需重新执行全量数据审计。
 
 ## 2. 核心 Python 文件
 
@@ -152,7 +129,7 @@ config/contracts/wuji_qpos20.yaml
 
 迁移时仅调整必要配置：
 
-- 参数以为新项目选定的 resolved config 为依据，可参考今天的新 run，但不依赖其权重或完成状态。整理后做一次最终有效
+- 参数以为新项目选定的 resolved config 为依据。整理后做一次最终有效
   配置对照，路径、日志标识、Validation/Test 边界等有意改动单独列出；不为配置整理
   额外启动完整训练，不恢复官方的 16 通道或默认训练超参数。
 - `base.yaml` 的默认 experiment/transforms 指向保留的 Wuji tracking 配置组，避免引用
@@ -161,7 +138,7 @@ config/contracts/wuji_qpos20.yaml
   的明确传入方式或等价的显式配置，保存实际解析结果。
 - logger 的个人 entity、历史 run/group 名改成当前运行值；本地 smoke 不依赖 W&B。
 - 继承配置中的 seed 42、每卡 batch 256、2 GPU、min 100/max 200 epoch 和 patience 20
-  已用于新项目正式 baseline；结果见 changelog.md 第 21.13 节。
+  是部署参考预算；实际实验参数以用户确认的任务与解析配置为准。
 - Wuji contract 的右手 URDF 路径改为 `assets/wuji/urdf/right.urdf`，保持关节顺序、
   limits、符号映射和 URDF 文件内容不变。历史生成字段仅作 provenance，不触发 retarget。
 
@@ -241,33 +218,11 @@ third_party/wuji-retargeting/wuji_retargeting/wuji-description/hand/body/meshes/
 补充后的入口验证显式关闭 Test 的边界、默认训练后 Test、分组计数与用户等权汇总。现有测试已自行生成
 小型 HDF5 fixture 的部分可直接沿用，不要求额外复制官方测试数据集。
 
-## 6. 运行材料：与源码分开迁移
+## 6. 数据和运行产物
 
-| 材料 | 已定位路径/状态 | 用途 |
-| --- | --- | --- |
-| 完整 Wuji 数据 | `/root/meta/emg2pose_weili_new_wuji/` | 正式 snapshot 的候选来源；复制当前 metadata 引用且通过审计的 HDF5，不按目录所有文件盲拷 |
-| metadata | `/root/meta/emg2pose_weili_new_wuji/metadata.csv`，1,733,398 bytes | 固定 split/file list 的来源；本次仅确认路径和大小 |
-| 转换来源记录 | `/root/meta/emg2pose_weili_new_wuji/conversion_inventory.csv`，3,724,463 bytes | 保留审计引用，无需带转换实现 |
-| split manifest | 源仓库 `manifests/data_splits/rawdata_weili_new.yaml` | 当前工作区有修改，保存实际版本，不能只引用旧 HEAD |
-| 新 normalization 候选文件 | `/root/meta/emg2pose_artifacts/normalization/emg2pose_weili_new_wuji_strict_user_train_canonical_right_20260904.json` | 仅确认存在；**不能据文件名认定今天的 run 正在使用它** |
-| 另一个现存 normalization | `/root/meta/emg2pose_artifacts/normalization/emg2pose_weili_new_strict_user_train_canonical_right_20260904.json` | 仅作为路径线索，不自动替代 Wuji baseline 的实际参数 |
-| 小样本 | 等现有训练结束后，直接读取原项目 Train/Validation 中的少量左右手样本，暂不复制 | 精确 session 清单须结合当前 metadata 确认；源数据只读，输出和可写缓存放到新项目 |
-| 新项目训练参数 | 明确源码版本、配置、normalization 和 seed，可参考今天的 run | 新项目从头训练使用，不需要原 run 的权重或完成结果 |
-
-已有 `/root/meta/emg2pose_weili_new_wuji_smoke/` 和 `..._smoke16/` 目录，但其文件名
-包含 `gesture4`、`motionwithwrist`，本次未核对当前 split，不能直接当成 Train/Validation
-验证集。迁移样本以当前 metadata 的实际归属为准，不为凑 smoke 使用 Test 样本。
-
-已定位的**历史 checkpoint 路径，仅留作记录，不属于迁移材料**：
-
-```text
-/root/meta/emg2pose/.worktrees/wuji-native-qpos/logs/2026-09-03/wuji_qpos20_tracking_corrected_20260903_211306/emg2pose_new/xsyspyov/checkpoints/best-angle-epoch=0109-step=00015070.ckpt
-```
-
-文件存在，71,513,745 bytes。本次仅核对路径和大小，未加载权重或重新验证最佳指标。
-不复制它，也不要求用它进行迁移行为对照。新项目的小规模检查和正式训练均从随机
-初始化开始，保存与重新加载新项目自身生成的 checkpoint。Checkpoint、HDF5、日志和
-视频不进入 Git。
+当前数据集、metadata.csv 和归一化路径见 task.yaml。数据集只读，不属于实验清理范围。
+每次训练独立保存实际配置、代码版本、日志、checkpoint 与结果；这些运行产物不进入
+框架源码仓库。新研究没有预设比较基线，不引用历史 checkpoint 或分数。
 
 ## 7. 迁移中确实需要的少量调整
 
@@ -307,9 +262,7 @@ scheduler 状态续训，完整恢复留到后续需要时处理。
 - 原 `AGENTS.md` 与 README 不直接套用到新项目：保留来源记录，新项目写简短用途、命令
   和边界说明；原仓库文件不修改。
 
-## 9. 本次检查的限制
+## 9. 使用限制
 
-源码导入链、配置文件存在性、URDF 内容/hash、资源和参考 checkpoint 路径已检查。
-已完成配置解析、CPU 模型/指标构造、五个边界检查、正式 baseline 和完整 NFS 数据的
-运行验证。数据副本已核对文件清单和大小，并按日期完成 210 条原始 EMG 的
-数值复算抽查；未进行全量波形审计或 NFS/本地盘严格性能对照。
+此文是源码迁移范围说明，不是当前实验结果或验收报告。
+运行前按实际配置检查入口、数据语义和依赖，不能从历史路径名称推断当前训练状态。

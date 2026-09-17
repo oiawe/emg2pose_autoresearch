@@ -6,19 +6,8 @@
 `migration-work/` 中的训练源码副本、服务器训练项目、数据集、已安装环境和运行产物不上传。
 `task.yaml` 保留本机部署配置；其他机器使用前需要调整 SSH 主机、路径及服务器代码基准。
 运行依赖 Python、PyYAML、Codex CLI 和可访问训练服务器的 SSH 配置。
-后文保留分阶段设计与历史验证记录，应结合实际配置和运行状态判断当前进度。
-
-> 状态：英文 Main Agent 入口、目标配置、训练/分析单任务交接、状态/结果查询和暂停调度已实现，通过 42 项本地测试；尚未启动真实研究验证。旧自动实验产物已清理，当前没有活动目标或实验。\
-> 最后更新：2026-09-14\
-> 目标服务器：`47.93.213.3`\
-> 目标项目：远端 `/root/meta_ar/emg2pose`；来源项目 `/root/meta/emg2pose`\
-> 本文记录框架边界、实施决策和后续方向；已完成独立项目与环境迁移的前四步。
-
-远端项目已建立于 `/root/meta_ar/emg2pose`，完成代码、环境及配置迁移。
-正式 baseline 已于 2026-09-08 完成，环境与原项目实际版本一致。
-两份数据集已复制到 `/mnt/nfs/zhangyf/meta/`，新项目默认读取其中的 Wuji 数据和归一化 JSON。
-NFS 完整 Train/Validation 运行验证已通过；现有证据支持训练、评测、checkpoint
-和周期骨架视频链路可运行，不代表所有场景均无问题或 NFS 性能等同本地磁盘。
+本文保留框架设计和执行边界，不保存具体实验成绩或运行记录。
+部署位置以 task.yaml 为准；新研究从用户确认目标和建立可比基线开始。
 
 **当前优先约定：所有实施、验证和记录均遵循最小实现原则。** 文中“冻结实验条件”
 指一轮对比期间保持数据划分、归一化和评测口径不变，不要求 SHA 文件冻结系统。
@@ -26,15 +15,8 @@ NFS 完整 Train/Validation 运行验证已通过；现有证据支持训练、�
 逐实验重复 hash、独立审计报告或额外 Contract 服务。后文的 hash/schema/版本化示例
 属于可选演进内容，不作为当前前置要求。已存在的来源记录保留，不继续扩展其体系。
 
-2026-09-07 已确认：优先小规模实现与必要验证。当前已交付独立可运行项目、
-一份 baseline 配置、运行命令、正式 baseline 结果及独立数据副本；下一步接入
-串行实验。文中的多 Agent、并行调度、完整状态机、
-Pareto、视觉评价和新指标研究属于后续演进，不作为当前迁移的验收条件。
-
-文件级清单见 [MIGRATION_FILES.md](MIGRATION_FILES.md)：已根据 2026-09-07 远端
-源码检查记录核心文件、配置继承、资源和必要局部调整。新项目迁移完成后从头训练，
-生成自己的 baseline，不要求复制旧 checkpoint 或等待原项目训练结束。原项目今天
-重启的 run 可作为参数参考；新训练使用的归一化和 seed 仍需明确记录。
+文件级来源和依赖见 [MIGRATION_FILES.md](MIGRATION_FILES.md)。
+框架程序、角色提示词、模板和测试保持现有实现；研究目标与实验结果不属于框架默认配置。
 
 ### 最新框架决定：Agent 负责实验实现与启动（2026-09-08）
 
@@ -311,57 +293,14 @@ Visual Judge 只看到匿名、标准化的 Validation 可视化和固定 rubric
 
 Metric Researcher 可以提出并实现新的 diagnostic metric，但只能追加，不得删除、改写或替代当前 hard metrics。候选指标需要经过离线回放、稳定性检查、视觉/人工校准和独立验证，才能进入新版本 Evaluation Contract。
 
-## 6. 第一版唯一 Campaign（已决定）
+## 6. 研究任务由用户配置
 
-第一版正式选择 **Wuji20 velocity tracking** 作为唯一研究主线，不同时混入
-MANUS75、Wuji regression、EMG+IMU 或官方 Meta20。
-
-固定任务定义：
-
-```text
-Campaign: wuji_qpos20_tracking
-Input: 8-channel filtered EMG
-Target: 20-dimensional Wuji qpos in radians
-Stored target convention: physical side
-Model-facing convention: canonical right
-Left-hand qpos mapping: negate indices [5, 9, 13, 17]
-Condition: provide ground-truth initial qpos
-Prediction: velocity increment
-Output constraint: Wuji joint limits
-Baseline model: TDS encoder + 2-layer SequentialLSTM
-Primary selection: minimize val_normalized_angle on Validation
-Guardrails: FK MPJPE, fingertip error, velocity and generalization metrics
-Test: final controlled gate only
-```
-
-9 月 3 日修正 handedness 后的 W&B run `xsyspyov` 可作为架构和效果参考：
-
-- Validation normalized angle MAE：约 0.08877；
-- Validation raw qpos MAE：约 0.14815 rad；
-- Validation Wuji FK MPJPE：约 15.97 mm；
-- Validation fingertip error：约 24.52 mm；
-- Validation-best checkpoint：epoch 109 / step 15,070；
-- 训练、Validation、Test 和可视化均使用相同 canonical-right target 口径。
-
-该 run 只作为参考。正式 Autoresearch baseline 必须在新的不可变数据 snapshot
-上重新训练，不能直接假设旧 checkpoint 与仍可能变化的数据目录完全可复现。
-
-2026-09-07 用户补充：9 月 4 日启动的 baseline 出现低速解；更换归一化系数或随机
-种子后观察到可避免该现象，今天已用其他归一化参数重启 baseline。该 run 可作为
-代码与参数参考，不迁移其训练权重。新项目明确源码版本、resolved config、
-normalization 文件/hash 和 seed 后，从头训练生成自身 baseline；不要求取得原 run
-的 checkpoint。该观察不等于已验证原因或新 run 最终效果，不据此扩展为多 seed
-或大规模对照验证任务。
-
-以下方向不属于第一 Campaign，如需研究应另建 Campaign：
-
-```text
-wuji_qpos20_regression
-emg_imu_wuji_qpos20_tracking
-manus75_tracking_8ch
-manus75_regression_8ch
-meta_official_16ch_reference（只读参考）
-```
+具体目的、假设和任务约束由用户确认后写入 goal.md/task.yaml。
+部署默认指向 Hand 2 tracking：8 通道 EMG、20 维原生弧度角、单一真实初始 qpos、
+速度增量预测。左手 EMG 转为右手通道顺序，qpos 不取反，预测和 GT 统一采用右手 FK。
+TDS + 两层 SequentialLSTM 是现有代码入口，不代表已建立性能基线。
+当前主指标为 Validation normalized angle MAE；任何新任务必须核对实际评价实现。
+MANUS75、IMU、regression 或其他目标需另行确认，不自动纳入新研究。
 
 ## 7. Research Contract（后续可选结构）
 
@@ -489,13 +428,26 @@ EMG2Pose Adapter 需要知道：
 
 ## 10. 受保护文件、函数和配置字段（2026-09-08 已核对）
 
-本节描述现有 Wuji 评测实现的保护边界。研究目的以用户确认的 goal.md 为准，
-主评价配置从本实验输入快照读取；改变配置字段本身不会实现新的评价方法，若与
-本节记载的实际 evaluator/checkpoint 选择冲突，应报告并先解决评测接入，不能绕过保护。
-本节依据本机 `migration-work/emg2pose/` 当前实际调用链整理。它是 Agent 工作说明的
-边界清单，尚不是已实现的自动权限检查；不新增 runner、不拆分训练代码或建立全量 hash 系统。
-保护范围以禁止行为为准：文件移动、重命名、新增入口、子类覆盖、修改 import 或 Hydra
-`_target_`，都不能用于绕过同一边界。以下可修改示例不是穷举允许清单。
+### 10.0 当前 Hand 2 测量定义
+
+`wuji_hand2_native_tracking` / `wuji_hand2_native` 使用
+`target_kind=wuji_hand2_qpos20`、`qpos_convention=native_side_pinocchio`。
+
+- qpos 维度按食指、中指、小指、无名指、拇指排列，每指四维，单位为弧度。
+  原始 HDF5 不改写；左手 EMG 镜像，左右手 qpos 均保留原值。
+- 预测和 GT 的 FK、指尖误差和验证视频统一采用右手 URDF。物理手侧只保留为来源信息。
+- 资产定义来自 `assets/wuji_hand2/config/contracts/wuji_hand2_qpos20.yaml`；
+  读取时核对标签定义、关节名称、范围和固定资源身份，不能只按 20 维形状接受输入。
+- FK 的 21 点输出为腕根及五指各四点。FK loss/MPJPE 使用 indices 1–20，排除腕根；
+  指尖指标使用五个指尖。步长 40、参考长度 0.1 m、有效帧和聚合规则保持一致。
+- 当前测量身份为 `hand2_canonical_right_fk20_v3`。不兼容 checkpoint 必须被拒绝，
+  不同测量定义的分数不能当作同条件改进。模型增量尺度和归一化角度指标使用 Hand 2 范围。
+- Train/Validation/Test 成员、标签、EMG 滤波/缩放/通道镜像/归一化、时间对齐、
+  mask、单一初始 GT、模型选择和分组权重在一轮研究中受保护。
+
+以下细分边界中的旧 Wuji 类名和路径属于保留的兼容实现；当前 Hand 2 任务以本节和
+服务器实际代码为准。用户明确授权的框架或测量维护可以修改这些边界，普通实验不可。
+研究目标以 goal.md 为准，task.base_commit 指向当前训练代码起点；框架不自动开始训练。
 
 ### 10.1 固定主指标与数据边界
 
@@ -798,29 +750,11 @@ Visual/Result Analyst 发现现有指标无法解释的失败
 后续需要离线回算新指标时，再扩展 prediction 保存范围并建立 prediction bank，
 不可将少量片段上的诊断结果当成完整 Validation 指标。
 
-## 16. 当前远端工作区事实
+## 16. 部署位置
 
-以下为截至 2026-09-04 的历史检查结果，另附 2026-09-07 用户确认的 split 修复更新。
-旧 commit、测试数量和数据状态不代表当前远端状态，迁移前需核实相关事实：
-
-- 目标服务器为 `47.93.213.3`，主仓库为 `/root/meta/emg2pose`；
-- Wuji retarget、数据转换、训练、评测和可视化代码已经整合到 `main`；
-- 本地与 GitHub `main` 均指向 `a2003d1`，旧 Wuji feature 分支已删除；
-- 当前运行时代码只保留 `config/contracts/wuji_qpos20.yaml` 这一套正确 contract；
-- Wuji HDF5 保持 physical-side 存储，所有模型数据入口统一 canonicalize 到右手；
-- Train、Validation、Test、离线分析和可视化都会传递相同的 Wuji target 语义；
-- 主分支完整测试为 412 passed、1 skipped；regression/tracking 单 batch GPU
-  训练、左右手 checkpoint 推理、可视化、retarget 和单记录训练 HDF5 转换均已通过；
-- 参考 tracking run `xsyspyov` 使用修正后的 handedness 口径；
-- `/root/meta/emg2pose_weili_new/metadata.csv` 当前 SHA-256 为 `798783f6...`，
-  `/root/meta/emg2pose_weili_new_wuji/metadata.csv` 为 `459b8ab1...`；
-- 当前源 inventory 已包含部分尚未生成 qpos artifact 的新增记录，全量 Wuji batch
-  conversion 会被 hash/存在性 gate 拒绝；正式 Campaign 前必须先冻结并补齐一致的
-  数据 snapshot，而不能直接使用变化中的目录；
-- 2026-09-07 更新：用户确认原项目 split 泄漏已修复；迁移时需选择并记录通过验证的
-  稳定 `main` 源 commit；
-- 两个旧 worktree 目录仍以 detached HEAD 保留历史日志、checkpoint 和环境，但不再
-  作为代码维护分支。
+训练项目位于 `/root/meta_ar/emg2pose`，数据位于 task.yaml 指定的 NFS 路径。
+代码、固定资产与已安装环境保留；运行记录位于各实验独立输出目录。
+原始 `/root/meta/emg2pose` 是独立来源项目，本轮实验不在该目录进行写入。
 
 ## 17. 当前最小实施顺序
 
@@ -913,27 +847,12 @@ Visual/Result Analyst 发现现有指标无法解释的失败
 6. 最终 Test gate 前确定：触发条件和执行权限；
 7. 后续研究再讨论：pilot 排名、多 seed、持久 Goal、Visual Judge 校准和候选指标升级。
 
-## 20. 当前推荐的下一步
+## 20. 开始一轮新研究
 
-数据、模型代码、评测代码和正式 baseline 已准备好，并完成主要运行链路验证。
-迁移测试产物已清理；正式 baseline 和后续 autoresearch 实验产物分别保留。
-
-| 环节 | 当前材料与入口 |
-|---|---|
-| 数据 | `/mnt/nfs/zhangyf/meta/emg2pose_weili_new_wuji2/`，来源 `/root/meta/emg2pose_weili_new_wuji2`；autoresearch 以 `task.yaml` 中的数据路径和 `emg_statistics.json` 覆盖训练配置 |
-| 模型 | `emg2pose/networks.py`、`emg2pose/pose_modules.py`，由现有 Wuji tracking 配置构建 |
-| 训练与评测 | `emg2pose/train.py`、`emg2pose/lightning.py`、`emg2pose/metrics.py`；Validation 选最佳模型，普通训练默认 Test，搜索显式关闭 Test |
-| 历史 baseline | `logs/baseline_wuji_tracking_20260908_103143/`，使用旧 Wuji 数据；数值见第 21.13 节，不能与新增数据和 Hand 2 重定向标签的新实验直接比较 |
-
-2026-09-13 已将新数据集复制至上述 NFS 路径，原 NFS 数据目录改名为
-`/mnt/nfs/zhangyf/meta/emg2pose_weili_new_wuji_old/`；`task.yaml` 已切换数据与归一化路径。
-
-数据通过固定路径接入，代码、独立 Pixi 环境和 baseline 位于服务器项目
-`/root/meta_ar/emg2pose`。本机 `~/autoresearch` 保存方案与代码副本。
-本机 `loop.py`、任务配置、scientist/verifier 提示词与文件记忆已实现，使用说明见第 21.17 节。
-曾通过模拟交接和服务器只读前置检查，旧版五次真实实验批次已经结束。
-2026-09-13 后端改造通过本地模拟测试，未启动新训练；实际历史结果以本机
-`state.json` 和各实验记录为准。新的 `start` 仅负责一次实验。
+先运行 `show-task` 和 `status`，由用户确认研究目标、比较条件和预算。
+没有配置目标时不提交任务；没有独立核验的可比基线时，baseline_result 保持 null。
+数据、Python、GPU 和服务器路径来自 task.yaml，实际训练从 task.base_commit 开始。
+具体记录由新实验生成，不沿用已清除记录中的结论或分数。
 
 ### 20.1 下一步改造目标与依据（2026-09-09 已确认，待实施）
 
@@ -946,17 +865,7 @@ Visual/Result Analyst 发现现有指标无法解释的失败
    `val_normalized_angle` 固定为所有研究任务的总目标；可拆分出消融、诊断、机制探索
    和必要的重复验证任务，用这些任务获得的认识指导后续研究。
 
-问题依据来自旧批次 `exp_20260908_212217` 的归档检查：第一轮同时将 FK 和 fingertip
-损失权重从 0.5 降为 0.1，主指标比 baseline 变差约 2.53%。verifier 建议保留 baseline
-权重，也提出可温和降低单项权重以区分作用。第二轮 scientist 明确引用第一轮结果，
-保留 baseline 损失，转而将 AdamW 学习率减半；聊天、实验说明和运行配置一致。
-但记录没有比较继续 loss 研究与切换学习率的价值，也没有持续管理尚未区分的解释。
-证据位于 `~/ar_history/exp_20260908_212217/memory.md`、第一轮 `verifier.json` 和
-第二轮 `scientist.log`。这支持“经验影响了下一轮”，不支持“整个 loss 方向已经被证伪”，
-也不能把影响单独归因于后续建议而排除前面的实验事实。
 
-本节是下一步实施依据，不代表新角色或新流程已经生效。现有实现与使用方式仍见
-第 21.17～21.18 节；实施前再明确具体接口和状态迁移方式。
 
 #### 启动时讨论并记录研究目标（2026-09-13 已确认，待实施）
 
@@ -1282,18 +1191,10 @@ Wuji FK metric 需要右手运动学定义。新项目复制必要的右手 URDF
 GPU lease/队列、完整恢复状态机、自动判优、Pareto frontier、Hypothesis Tree、
 Visual Judge、prediction bank 与新指标注册系统。
 
-### 21.9 文件清单与候选 baseline 更新（2026-09-07）
+### 21.9 迁移文件与依赖
 
-- 已完成远端源码的文件级检查，详见 [迁移文件清单](MIGRATION_FILES.md)。
-- 当前源 `main` HEAD 仍为 `a2003d1a0cef319f499e647c0c7311bd4c70cf11`；split manifest
-  和可视化文件有未提交修改，来源记录需区分 commit 与实际工作区文件。
-- 发现 FK 常量导入带入转换工程、训练后 eval 同时运行 Test、DataModule 无条件创建
-  Test Dataset、独立 Validation 不汇总 user/user-stage 等局部依赖，迁移时按清单
-  小幅调整，不扩大为通用框架重构。
-- 用户今天重启的 baseline 使用了其他归一化参数。最终配置和验证材料以该 run 的
-  实际参数作为参考，不默认沿用 seed 42 或某个按文件名推测的 normalization。
-- 新项目从头训练生成 baseline，旧 run 标识/checkpoint 不作为迁移前置材料；
-  已完成前四步迁移及正式 baseline，实际参数和结果见第 21.13 节。
+源码、配置、固定资源和环境的迁移范围见 [MIGRATION_FILES.md](MIGRATION_FILES.md)。
+采用实际工作区文件时区分源 commit 与本地改动；源码来源记录不构成性能基线。
 
 ### 21.10 配置组织方式（已确认）
 
@@ -1319,8 +1220,7 @@ Pose module、decoder、optimizer 独立保留；DataModule 合并 default 与 W
 tracking 实验直接组合组件，不再经过 W1、历史日期和 regression 实验逐层覆盖。
 原 16 个配置仅作为参数来源清单，未采用此前讨论的 7 文件压缩方案。
 
-以为新项目选定的 resolved config、normalization 和 seed 为参数依据；可参考原项目
-今天的新 run，也可直接明确这些参数，无需等待该 run 完成或提供 checkpoint。
+以为新项目选定的 resolved config、normalization 和 seed 为参数依据。
 配置整理后只做一次最终有效参数对照，路径/日志标识和 Validation/Test 分离等有意
 变更单独记录。不为这次配置整理额外运行完整训练，也不恢复官方默认超参数。
 
@@ -1334,39 +1234,15 @@ tracking 实验直接组合组件，不再经过 W1、历史日期和 regression
 训练可以验证实际执行链路并建立性能参照；左右手语义、Test 隔离和指标口径仍用
 上述少量针对性检查确认，不能仅因 loss 下降就认定所有迁移细节正确。
 
-### 21.12 前四步完成（2026-09-07）
+### 21.12 环境与源码来源
 
-已建立远端独立项目、迁移必要代码和资源、整理 10 配置，并安装其独立 Pixi 环境。
-配置关键参数对照、模块独立导入、CPU 模型构造和五个无真实数据边界检查通过。
-后续按用户要求直接执行，不使用子代理，
-保持最小实现；本阶段未复制原数据，后续 baseline 和 NFS 数据副本见第 21.13、21.15 节。
+服务器项目包含独立源码、固定资源和 Pixi 环境；环境声明和锁文件与训练代码共同保留。
+使用 `.pixi/envs/default/bin/python`。安装方式和资产来源见服务器 README 和
+MIGRATION_SOURCE.json；这些来源信息不包含实验成绩。
 
-首次安装按旧锁文件使用 PyTorch 2.5.1；随后已更新新项目环境声明和锁文件，实际安装
-PyTorch 2.13.0+cu130，并核对原环境 153 个有效 Python 包版本全部一致。
-实际 CUDA build 为 13.0、cuDNN 9.20.0、Triton 3.7.1、Lightning 2.2.2、W&B 0.29.0；
-新项目只额外安装自身 `emg2pose==0.1.0`。`pixi lock --check` 已通过。
-已确认原项目正在运行的 Wuji tracking 进程使用上述对照环境。
-修正采用哈希校验后的 wheel 缓存补齐安装，锁文件仍保留官方在线地址。当前直接使用
-新项目 `.pixi/envs/default/bin/python` 即可；重复 Pixi 同步可能再次下载缓存安装的包。
-独立检查报告、备份和临时产物按用户要求清理，必要结论保留在本节和新项目来源说明。
-正式 baseline 的实际 normalization、seed 和预算见第 21.13 节。
+### 21.13 比较基线
 
-### 21.13 正式 baseline 已完成（2026-09-08）
-
-2026-09-08 使用 GPU 0、1 从头训练，14:26 正常结束，共完成 143 个 epoch。
-运行目录：`/root/meta_ar/emg2pose/logs/baseline_wuji_tracking_20260908_103143`。
-
-沿用当前模型和训练配置，从随机初始化训练：seed 42、每卡 batch 256（全局 512）、
-DDP 双卡、min 100/max 200 epoch、early stopping patience 20。
-只读使用 `/root/meta/emg2pose_weili_new_wuji` 的完整 Train（7346 文件）和 Validation（586 文件），
-归一化为 `/root/meta/emg2pose_artifacts/normalization/emg2pose_weili_new_wuji_train_pruned_holdouts_20260907.json`。
-W&B 与 Test 关闭，保留本地 CSV、按 Validation angle 选择的 checkpoint 及周期骨架视频。
-缓存位于本次运行 `cache/`，复用原项目匹配的掩码副本；原数据不回写。
-实际命令保存在运行目录 `launch.sh`，标准输出保存在 `train.log`。
-已重载最佳 checkpoint 做 Validation，`result.json` 状态为 `completed`，
-同时保存 `resolved_config.yaml`。最佳 checkpoint 为 epoch 122（从 0 起）、step 15129。
-Validation normalized angle 为 0.09145355，FK 关节点误差 16.4737 mm，指尖误差 25.3132 mm。
-本次生成 112 段周期视频；该完整训练结果作为新项目 baseline，后续短测试不替代它。
+当前没有配置比较基线。新的基线须由独立训练与核验建立，不能从历史说明推断。
 
 ### 21.14 骨架可视化效果（已确认）
 
@@ -1388,34 +1264,11 @@ Wuji 视频路径已改用该 renderer；周期预览已启用本地输出，W&B
 视频保存在本次日志目录 `validation_videos/epoch_XXXX/`，FFmpeg 转为 H.264 MP4。
 独立长片段/NPZ 导出仍按后续需要处理。
 
-### 21.15 NFS 数据副本与运行验证（2026-09-08）
+### 21.15 NFS 数据与缓存
 
-`/mnt/nfs/zhangyf/meta/` 下已完整复制 `emg2pose_weili_new/`（约 161 GiB）和
-`emg2pose_weili_new_wuji/`（约 95.8 GiB），各保留自身的 `metadata.csv`，并放入对应的
-`<数据集名>_train_pruned_holdouts_20260907.json`。文件清单和大小核对通过，metadata
-及归一化 JSON 与原文件内容一致；原数据和归一化文件未修改。
-
-服务器和本机代码副本的 `config/base.yaml` 默认值已统一为：
-
-```yaml
-data_location: /mnt/nfs/zhangyf/meta/emg2pose_weili_new_wuji
-normalization_stats_path: /mnt/nfs/zhangyf/meta/emg2pose_weili_new_wuji/emg2pose_weili_new_wuji_train_pruned_holdouts_20260907.json
-```
-
-`full_split` 读取 `${data_location}/metadata.csv`。代码、已安装环境和运行输出仍在本地盘，
-测试通过 `EMG2POSE_CACHE_DIR` 把运行缓存放在对应日志目录，避免回写数据副本。
-
-两个源数据集各 10,718 个 HDF5 均带相同滤波标记。另以 seed 42 按 21 个采集日期每天
-随机抽取 10 条原始记录，独立复算完整 8 通道 EMG 的因果滤波和缩放，并与 NFS 上
-两份数据中的 420 个对应文件比较：时间对齐、EMG 逐元素一致，最大误差为 0；
-仅缩放而不滤波的结果均不相同。这是 210 条记录的数值抽查，不是全量波形审计。
-
-完整 Train（7346 文件）/Validation（586 文件）的 NFS 双卡运行验证已通过，
-使用每卡 batch 256；最佳 checkpoint 重载、独立 Validation 和本地骨架视频输出正常。
-测试仅使用启动参数限制规模，默认训练配置未改，W&B、Test 均关闭。
-相关测试日志、checkpoint、视频、缓存及启动文件均已按用户要求删除，仅保留正式 baseline。
-可视化间隔为 `max(1, ceil(max_epochs / target_num_steps))`，正式 200 epoch 配置为
-每 5 epoch 一次、每次最多 4 段。运行验证不代表 NFS 与本地盘的吞吐一致。
+当前数据和归一化路径由 task.yaml 指定，`full_split` 从 metadata.csv 读取成员。
+代码、已安装环境和运行输出保存在服务器项目；设置 EMG2POSE_CACHE_DIR 时，
+缓存放在本次运行目录，避免回写数据集。不得由实验过程改写原始数据或归一化文件。
 
 ### 21.16 训练后详细 Test 评测（2026-09-08）
 
@@ -1440,9 +1293,7 @@ Test 数据的分组/窗口标记与预测统计接入点。这些是正式功�
 本次最小实现不增加 CSV 或自动画图，独立入口为 `python -m emg2pose.test_analysis`，
 要求提供 checkpoint；说明与命令见代码副本 README。该模块及其调用链纳入受保护评测代码。
 
-已通过用户等权汇总、有效帧/相邻差分计数及无效值处理的针对性检查，并通过真实数据
-双卡短训练自动 Test、独立单卡 checkpoint 评测与单双卡明细一致性检查。测试使用启动
-参数缩小规模，没有把测试限制写入默认配置；测试产物完成核对后清理，正式 baseline 保留。
+
 
 ### 21.17 本机 scientist / verifier 单实验状态机（2026-09-13 更新，已实现）
 
@@ -1528,16 +1379,7 @@ python3 loop.py resume
 需先核对服务器现场并恢复交接；blocked/stopped 状态需查看报告后处理，不自动重试。
 科学假设未改善不等于不合规；是否启动下一实验由 Main Agent 决定，当前脚本不承担该决策。
 
-### 21.18 交接要求调整与重新测试（2026-09-09）
-
-此前按用户要求暂停循环并停止服务器上的第二轮训练。用户随后要求清理旧实验并重新
-测试当前框架：本机旧批次 `exp_20260908_212217` 的实验目录、调用日志、状态和原记忆
-归档到 `~/ar_history/exp_20260908_212217/`；服务器对应两轮的 worktree、实验分支及运行
-产物清除，正式 baseline、数据、环境和主仓库保留。当前记忆恢复到初始 baseline 事实，
-新批次从头运行，实际进度见新生成的 `state.json` 和 `loop.log`。
-
-此次沿用现有框架，默认最多 5 轮、角色调用禁用 Skills，所有 GPU 任务仅允许使用物理
-GPU 4～7 中的空闲设备；不实施此前讨论的多实验研究方向重构。
+### 21.18 训练提交交接
 
 按用户要求移除 scientist 必须等到至少一个优化步的交接条件：任务提交后，只需核对
 监督进程 PID/starttime 和 `execution.json` 即可返回 `running`，由 loop 继续等待。
@@ -1590,8 +1432,8 @@ Main Agent 将方向状态、未决问题和决策记在 `research.md`，实验�
 `start` / `resume` 本身在前台等待；主控可用宿主提供的后台执行能力保留进程句柄和日志。
 `status` 是已记录状态，不是独立的进程存活证明。
 
-`baseline_result: null` 允许执行建立新基线的实验。配置仍保留旧 baseline 路径，需由
-首次任务设置明确调整；旧数据分数不能作为 Wuji2 的改善证据。切换主指标字段也不会
+`baseline_result: null` 表示当前没有比较基线，新基线须在目标确认后独立训练并核验。
+不同数据或评价口径的分数不能作为同条件改善证据。切换主指标字段也不会
 自动改写训练/评测实现，角色须核实实际 evaluator 和 checkpoint 选择支持该配置。
 
 本次 31 项本地测试通过，包括目标写入/回读、错误输入拒绝、角色入口、目标/约束/方案
