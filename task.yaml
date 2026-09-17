@@ -7,7 +7,7 @@ allowed_gpu_ids:
 - 6
 - 7
 python: /root/meta_ar/emg2pose/.pixi/envs/default/bin/python
-base_commit: 049ddb4b13b3ee19f333b3d08dc1467f55193f1d
+base_commit: aa7a1aa7ffa4fba96142ab564dc0e696e9b8c39d
 worktree_root: /root/meta_ar/emg2pose/.worktrees/autoresearch/wuji_qpos20_tracking
 run_root: /root/meta_ar/emg2pose/logs
 data_location: /mnt/nfs/zhangyf/meta/emg2pose_weili_new_wuji2
